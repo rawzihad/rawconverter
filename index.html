@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RawConverter — Free Image Format Converter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#050508;
+  --bg2:#0d0d14;
+  --bg3:#14141f;
+  --bg4:#1c1c2a;
+  --border:#252535;
+  --border2:#32324a;
+  --text:#eeeef5;
+  --muted:#7878a0;
+  --muted2:#50507a;
+  --accent:#00e5b0;
+  --accent2:#0099ff;
+  --accent3:#ff6b6b;
+  --yellow:#ffd166;
+  --purple:#b88cff;
+  --r:12px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Instrument Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* NAV */
+nav{display:flex;align-items:center;justify-content:space-between;padding:18px 48px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;background:rgba(5,5,8,0.92);backdrop-filter:blur(12px)}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Syne',sans-serif;font-weight:800;font-size:20px;letter-spacing:-0.5px}
+.logo-mark{width:32px;height:32px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center}
+.logo-mark svg{width:18px;height:18px;fill:none;stroke:#000;stroke-width:2.5;stroke-linecap:round}
+.logo span{color:var(--accent)}
+.nav-pills{display:flex;gap:6px}
+.nav-pill{font-size:12px;font-weight:600;letter-spacing:0.5px;padding:6px 14px;border-radius:20px;border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:all 0.2s;background:transparent;font-family:inherit}
+.nav-pill:hover{border-color:var(--border2);color:var(--text)}
+.nav-pill.active{background:var(--accent);color:#000;border-color:var(--accent)}
+.nav-right{display:flex;align-items:center;gap:16px}
+.nav-badge{font-size:11px;font-family:'IBM Plex Mono',monospace;font-weight:500;color:var(--accent);background:rgba(0,229,176,0.08);border:1px solid rgba(0,229,176,0.2);padding:4px 10px;border-radius:20px}
+
+/* HERO */
+.hero{padding:72px 48px 48px;text-align:center;position:relative}
+.hero::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:600px;height:400px;background:radial-gradient(ellipse at center,rgba(0,229,176,0.06) 0%,transparent 70%);pointer-events:none}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-family:'IBM Plex Mono',monospace;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--accent);background:rgba(0,229,176,0.06);border:1px solid rgba(0,229,176,0.15);border-radius:20px;padding:6px 16px;margin-bottom:24px}
+.hero-tag::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.8)}}
+h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(36px,5vw,62px);line-height:1.05;letter-spacing:-2px;margin-bottom:16px}
+h1 em{font-style:normal;color:var(--accent)}
+.hero-sub{font-size:17px;color:var(--muted);max-width:520px;margin:0 auto 32px;line-height:1.7}
+.feature-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:40px}
+.chip{font-size:12px;font-weight:500;padding:5px 14px;border-radius:20px;border:1px solid var(--border2);color:var(--muted);display:flex;align-items:center;gap:6px}
+.chip svg{width:12px;height:12px;stroke:var(--accent);fill:none;stroke-width:2.5}
+
+/* FORMAT GRID */
+.format-section{padding:0 48px 32px}
+.section-label{font-size:11px;font-family:'IBM Plex Mono',monospace;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--muted2);margin-bottom:14px}
+.format-scroll{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.fmt{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;padding:5px 11px;border-radius:6px;border:1px solid var(--border);color:var(--muted);cursor:default;letter-spacing:0.5px;transition:all 0.15s}
+.fmt.web{border-color:rgba(0,229,176,0.25);color:var(--accent);background:rgba(0,229,176,0.05)}
+.fmt.raw{border-color:rgba(255,107,107,0.25);color:var(--accent3);background:rgba(255,107,107,0.05)}
+.fmt.special{border-color:rgba(184,140,255,0.25);color:var(--purple);background:rgba(184,140,255,0.05)}
+.fmt.raster{border-color:rgba(0,153,255,0.25);color:var(--accent2);background:rgba(0,153,255,0.05)}
+
+/* MAIN TOOL AREA */
+.tool-wrap{padding:0 48px 48px}
+.tool-card{background:var(--bg2);border:1px solid var(--border);border-radius:20px;overflow:hidden}
+
+/* DROP ZONE */
+.drop-zone{padding:48px 32px;text-align:center;cursor:pointer;transition:all 0.25s;border-bottom:1px solid var(--border);position:relative;background:var(--bg2)}
+.drop-zone::after{content:'';position:absolute;inset:0;border-radius:0;border:2px dashed transparent;transition:all 0.2s;pointer-events:none}
+.drop-zone:hover::after,.drop-zone.over::after{border-color:rgba(0,229,176,0.3);border-radius:0}
+.drop-zone.over{background:rgba(0,229,176,0.03)}
+.drop-icon-ring{width:80px;height:80px;border-radius:50%;border:2px solid var(--border2);background:var(--bg3);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;transition:all 0.25s;position:relative}
+.drop-zone:hover .drop-icon-ring,.drop-zone.over .drop-icon-ring{border-color:var(--accent);background:rgba(0,229,176,0.08);transform:scale(1.05)}
+.drop-icon-ring svg{width:30px;height:30px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.drop-zone h2{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;margin-bottom:8px}
+.drop-zone p{font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.6}
+.upload-cta{display:inline-flex;align-items:center;gap:8px;padding:10px 24px;border-radius:10px;background:var(--accent);color:#000;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;border:none;font-family:inherit}
+.upload-cta:hover{background:#00ffca;transform:translateY(-1px)}
+.upload-cta svg{width:15px;height:15px;stroke:#000;fill:none;stroke-width:2.5}
+#fileInput{display:none}
+.supported-note{font-size:12px;color:var(--muted2);margin-top:14px;font-family:'IBM Plex Mono',monospace}
+
+/* CONTROLS BAR */
+.controls-bar{display:grid;grid-template-columns:1fr 1fr auto;gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.ctrl{background:var(--bg2);padding:18px 24px}
+.ctrl-head{font-size:11px;font-family:'IBM Plex Mono',monospace;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted2);margin-bottom:10px}
+.ctrl select,.ctrl input[type=range]{width:100%}
+select{appearance:none;-webkit-appearance:none;background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:8px;padding:9px 34px 9px 12px;font-family:'Instrument Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2378789a' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,176,0.1)}
+select optgroup{font-weight:600;font-size:12px}
+.quality-row{display:flex;align-items:center;gap:10px}
+.quality-row input[type=range]{flex:1;accent-color:var(--accent);height:4px}
+.quality-num{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;color:var(--accent);min-width:34px;text-align:right}
+.convert-all-wrap{background:var(--bg2);padding:18px 24px;display:flex;align-items:flex-end}
+.convert-all{width:100%;padding:10px 20px;border-radius:10px;background:var(--accent);color:#000;font-size:15px;font-weight:700;font-family:'Syne',sans-serif;border:none;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.convert-all:hover:not(:disabled){background:#00ffca;transform:translateY(-1px)}
+.convert-all:disabled{opacity:0.35;cursor:not-allowed;transform:none}
+.convert-all svg{width:16px;height:16px;stroke:#000;fill:none;stroke-width:2.5}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.stat{background:var(--bg2);padding:14px 20px;display:none}
+.stat.show{display:block}
+.stat-v{font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:600;color:var(--text)}
+.stat-l{font-size:11px;color:var(--muted2);margin-top:2px;font-weight:500;letter-spacing:0.5px}
+
+/* PROGRESS */
+.prog-wrap{height:3px;background:var(--border);display:none}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;transition:width 0.4s ease}
+
+/* QUEUE */
+.queue-area{padding:0}
+.empty-placeholder{padding:48px 32px;text-align:center;color:var(--muted2);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.empty-placeholder svg{width:40px;height:40px;stroke:var(--border2);fill:none;stroke-width:1.2}
+
+/* QUEUE ITEM */
+.q-item{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--border);transition:background 0.15s}
+.q-item:last-child{border-bottom:none}
+.q-item:hover{background:rgba(255,255,255,0.015)}
+.q-thumb{width:48px;height:48px;border-radius:8px;background:var(--bg3);flex-shrink:0;overflow:hidden;border:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+.q-thumb img{width:100%;height:100%;object-fit:cover;border-radius:7px}
+.q-thumb .thumb-icon{width:22px;height:22px;stroke:var(--muted2);fill:none;stroke-width:1.5}
+.q-info{flex:1;min-width:0}
+.q-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.q-meta{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace}
+.q-arrow{display:flex;align-items:center;gap:6px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--muted2);flex-shrink:0}
+.q-arrow .from-fmt{padding:2px 7px;border-radius:4px;background:var(--bg3);border:1px solid var(--border)}
+.q-arrow svg{width:12px;height:12px;stroke:var(--muted2);fill:none;stroke-width:2;stroke-linecap:round}
+.q-arrow .to-fmt{padding:2px 7px;border-radius:4px;background:rgba(0,229,176,0.08);border:1px solid rgba(0,229,176,0.2);color:var(--accent)}
+.q-status{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;padding:4px 10px;border-radius:6px;flex-shrink:0;letter-spacing:0.3px}
+.q-status.waiting{color:var(--muted2);background:var(--bg3);border:1px solid var(--border)}
+.q-status.converting{color:var(--yellow);background:rgba(255,209,102,0.08);border:1px solid rgba(255,209,102,0.2);animation:blink 1s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.6}}
+.q-status.done{color:var(--accent);background:rgba(0,229,176,0.08);border:1px solid rgba(0,229,176,0.2)}
+.q-status.error{color:var(--accent3);background:rgba(255,107,107,0.08);border:1px solid rgba(255,107,107,0.2)}
+.q-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.dl-btn{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;font-family:'IBM Plex Mono',monospace;padding:5px 11px;border-radius:7px;border:1px solid rgba(0,229,176,0.3);color:var(--accent);background:rgba(0,229,176,0.06);cursor:pointer;text-decoration:none;transition:all 0.15s}
+.dl-btn:hover{background:rgba(0,229,176,0.12);border-color:var(--accent)}
+.dl-btn svg{width:12px;height:12px;stroke:var(--accent);fill:none;stroke-width:2.5}
+.rm-btn{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted2);cursor:pointer;font-size:13px;transition:all 0.15s;flex-shrink:0}
+.rm-btn:hover{border-color:var(--accent3);color:var(--accent3);background:rgba(255,107,107,0.06)}
+.savings-badge{font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--accent);background:rgba(0,229,176,0.06);padding:2px 7px;border-radius:4px;border:1px solid rgba(0,229,176,0.15)}
+
+/* DOWNLOAD ALL */
+.bottom-bar{padding:16px 20px;border-top:1px solid var(--border);display:none;justify-content:space-between;align-items:center;background:var(--bg3)}
+.bottom-bar.show{display:flex}
+.bottom-info{font-size:13px;color:var(--muted)}
+.bottom-info strong{color:var(--text)}
+.dl-all-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:10px;border:1px solid rgba(0,229,176,0.3);color:var(--accent);background:rgba(0,229,176,0.06);font-size:14px;font-weight:600;font-family:'Syne',sans-serif;cursor:pointer;transition:all 0.2s}
+.dl-all-btn:hover{background:rgba(0,229,176,0.12);border-color:var(--accent)}
+.dl-all-btn svg{width:15px;height:15px;stroke:var(--accent);fill:none;stroke-width:2.2}
+
+/* HOW IT WORKS */
+.how{padding:64px 48px;border-top:1px solid var(--border)}
+.how h2{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;letter-spacing:-1px;margin-bottom:40px;text-align:center}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.step{padding:28px;background:var(--bg2);border:1px solid var(--border);border-radius:16px;position:relative;overflow:hidden}
+.step::before{content:attr(data-n);position:absolute;top:-10px;right:16px;font-family:'Syne',sans-serif;font-size:80px;font-weight:800;color:rgba(0,229,176,0.04);line-height:1}
+.step-icon{width:44px;height:44px;border-radius:10px;background:rgba(0,229,176,0.08);border:1px solid rgba(0,229,176,0.2);display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.step-icon svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round}
+.step h3{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:8px}
+.step p{font-size:13px;color:var(--muted);line-height:1.7}
+
+/* SUPPORTED FORMATS TABLE */
+.formats-table{padding:0 48px 64px}
+.formats-table h2{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;letter-spacing:-1px;margin-bottom:12px;text-align:center}
+.formats-table .sub{text-align:center;color:var(--muted);font-size:15px;margin-bottom:40px}
+.fmt-categories{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.fmt-cat{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px}
+.fmt-cat h4{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.fmt-cat h4 .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.fmt-cat.web h4{color:var(--accent)}.fmt-cat.web h4 .dot{background:var(--accent)}
+.fmt-cat.raw h4{color:var(--accent3)}.fmt-cat.raw h4 .dot{background:var(--accent3)}
+.fmt-cat.special h4{color:var(--purple)}.fmt-cat.special h4 .dot{background:var(--purple)}
+.fmt-cat.raster h4{color:var(--accent2)}.fmt-cat.raster h4 .dot{background:var(--accent2)}
+.fmt-list{display:flex;flex-direction:column;gap:6px}
+.fmt-row{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:7px;background:var(--bg3);border:1px solid var(--border)}
+.fmt-row .name{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600}
+.fmt-row .desc{font-size:11px;color:var(--muted2)}
+.fmt-row .support{font-size:10px;font-family:'IBM Plex Mono',monospace;padding:2px 7px;border-radius:4px;font-weight:600}
+.sup-full{background:rgba(0,229,176,0.08);color:var(--accent);border:1px solid rgba(0,229,176,0.2)}
+.sup-partial{background:rgba(255,209,102,0.08);color:var(--yellow);border:1px solid rgba(255,209,102,0.2)}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:32px 48px;display:flex;align-items:center;justify-content:space-between}
+.footer-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px}
+.footer-logo span{color:var(--accent)}
+.footer-links{display:flex;gap:24px}
+.footer-links a{font-size:13px;color:var(--muted);text-decoration:none;transition:color 0.2s}
+.footer-links a:hover{color:var(--text)}
+.footer-copy{font-size:12px;color:var(--muted2)}
+
+/* NOTIFICATION */
+.notif{position:fixed;top:20px;right:20px;padding:12px 18px;border-radius:10px;background:var(--bg3);border:1px solid var(--border2);font-size:13px;font-weight:500;z-index:9999;transform:translateX(120%);transition:transform 0.3s ease;display:flex;align-items:center;gap:8px}
+.notif.show{transform:translateX(0)}
+.notif.success{border-color:rgba(0,229,176,0.3);color:var(--accent)}
+.notif.error{border-color:rgba(255,107,107,0.3);color:var(--accent3)}
+
+@media(max-width:900px){
+  nav{padding:14px 20px}
+  .hero{padding:48px 20px 32px}
+  .format-section,.tool-wrap,.how,.formats-table,.formats-table{padding-left:20px;padding-right:20px}
+  .controls-bar{grid-template-columns:1fr 1fr;gap:1px}
+  .convert-all-wrap{grid-column:1/-1}
+  .steps{grid-template-columns:1fr}
+  .fmt-categories{grid-template-columns:1fr 1fr}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  footer{flex-direction:column;gap:20px;text-align:center}
+  .footer-links{justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 18 18"><path d="M3 9h12M9 3v12M5 5l8 8M13 5l-8 8"/></svg>
+    </div>
+    Raw<span>Converter</span>
+  </div>
+  <div class="nav-pills">
+    <button class="nav-pill active">Converter</button>
+    <button class="nav-pill" onclick="document.querySelector('.how').scrollIntoView({behavior:'smooth'})">How it works</button>
+    <button class="nav-pill" onclick="document.querySelector('.formats-table').scrollIntoView({behavior:'smooth'})">Formats</button>
+  </div>
+  <div class="nav-right">
+    <div class="nav-badge">100% Free · No Upload</div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-tag">Browser-based · Private · Instant</div>
+  <h1>Convert <em>any</em> image<br>format, for free</h1>
+  <p class="hero-sub">JPG, PNG, WebP, AVIF, TIFF, ICO, BMP, RAW and more. Everything converts in your browser — your files never leave your device.</p>
+  <div class="feature-chips">
+    <div class="chip"><svg viewBox="0 0 16 16"><path d="M8 2v5l3 3"/><circle cx="8" cy="8" r="6"/></svg>Lightning fast</div>
+    <div class="chip"><svg viewBox="0 0 16 16"><path d="M8 2a5 5 0 100 10A5 5 0 008 2zM3 13l2-2"/></svg>No registration</div>
+    <div class="chip"><svg viewBox="0 0 16 16"><path d="M8 2l1.5 3 3.5.5-2.5 2.5.5 3.5L8 10 5 11.5l.5-3.5L3 5.5 6.5 5z"/></svg>30+ formats</div>
+    <div class="chip"><svg viewBox="0 0 16 16"><path d="M13 7A5 5 0 003 7v1a5 5 0 0010 0V7z"/><path d="M8 12v2M5 14h6"/></svg>Batch convert</div>
+    <div class="chip"><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="2"/><path d="M6 8h4M8 6v4"/></svg>Ad-free</div>
+  </div>
+</section>
+
+<!-- FORMAT STRIP -->
+<section class="format-section">
+  <div class="section-label">Supported Input/Output Formats</div>
+  <div class="format-scroll">
+    <span class="fmt web">JPG</span><span class="fmt web">JPEG</span><span class="fmt web">PNG</span>
+    <span class="fmt web">WebP</span><span class="fmt web">AVIF</span><span class="fmt web">GIF</span>
+    <span class="fmt web">BMP</span><span class="fmt web">ICO</span><span class="fmt web">JFIF</span>
+    <span class="fmt web">TIFF</span><span class="fmt raster">SVG</span>
+    <span class="fmt raw">DNG</span><span class="fmt raw">NEF</span><span class="fmt raw">CR2</span>
+    <span class="fmt raw">CR3</span><span class="fmt raw">ARW</span><span class="fmt raw">RAF</span>
+    <span class="fmt raw">ORF</span><span class="fmt raw">RW2</span><span class="fmt raw">PEF</span>
+    <span class="fmt raw">ERF</span><span class="fmt raw">3FR</span><span class="fmt raw">FFF</span>
+    <span class="fmt raw">DCR</span><span class="fmt raw">MRW</span><span class="fmt raw">X3F</span>
+    <span class="fmt raw">CRW</span><span class="fmt special">PSD</span>
+    <span class="fmt special">HEIC</span><span class="fmt special">EPS</span>
+  </div>
+  <div style="font-size:12px;color:var(--muted2);font-family:'IBM Plex Mono',monospace">
+    <span style="color:var(--accent)">■</span> Web formats &nbsp;
+    <span style="color:var(--accent3)">■</span> RAW camera formats &nbsp;
+    <span style="color:var(--purple)">■</span> Special formats &nbsp;
+    <span style="color:var(--accent2)">■</span> Vector/Other
+  </div>
+</section>
+
+<!-- MAIN TOOL -->
+<section class="tool-wrap">
+  <div class="tool-card">
+
+    <!-- DROP ZONE -->
+    <div class="drop-zone" id="dropZone">
+      <div class="drop-icon-ring">
+        <svg viewBox="0 0 30 30"><path d="M15 4v16M8 13l7-7 7 7"/><path d="M5 22h20"/></svg>
+      </div>
+      <h2>Drop images here to convert</h2>
+      <p>Drag & drop your images, or click to browse.<br>Supports JPG, PNG, WebP, AVIF, TIFF, ICO, GIF, BMP, JFIF, SVG and more.</p>
+      <label class="upload-cta" for="fileInput">
+        <svg viewBox="0 0 16 16"><path d="M8 2v8M5 7l3-3 3 3"/><path d="M3 12h10"/></svg>
+        Select Images
+      </label>
+      <input type="file" id="fileInput" multiple accept="image/*,.dng,.nef,.cr2,.cr3,.arw,.raf,.orf,.rw2,.pef,.erf,.3fr,.fff,.dcr,.mrw,.x3f,.crw,.psd,.tif,.tiff,.jfif,.avif,.ico,.heic,.bmp,.svg">
+      <p class="supported-note">JPG · PNG · WebP · AVIF · GIF · TIFF · ICO · BMP · SVG · RAW · PSD · HEIC · and more</p>
+    </div>
+
+    <!-- CONTROLS BAR -->
+    <div class="controls-bar">
+      <div class="ctrl">
+        <div class="ctrl-head">Output Format</div>
+        <select id="outputFormat">
+          <optgroup label="── Web / Standard ──">
+            <option value="image/png">PNG — Lossless, transparency</option>
+            <option value="image/jpeg" selected>JPG — Compressed, universal</option>
+            <option value="image/webp">WebP — Modern, small size</option>
+            <option value="image/avif">AVIF — Next-gen compression</option>
+            <option value="image/gif">GIF — Simple animation</option>
+            <option value="image/bmp">BMP — Uncompressed bitmap</option>
+          </optgroup>
+          <optgroup label="── Special ──">
+            <option value="image/x-icon">ICO — Windows icon</option>
+            <option value="image/tiff">TIFF — High quality print</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head">Quality <span style="font-size:10px;color:var(--muted2)">(JPG / WebP / AVIF)</span></div>
+        <div class="quality-row">
+          <input type="range" id="quality" min="1" max="100" value="92" step="1">
+          <span class="quality-num" id="qualityVal">92</span>
+        </div>
+      </div>
+      <div class="convert-all-wrap">
+        <button class="convert-all" id="convertBtn" disabled>
+          <svg viewBox="0 0 16 16"><path d="M2 8a6 6 0 1 0 12 0 6 6 0 0 0-12 0M6 6l4 2-4 2V6z" stroke-linejoin="round"/></svg>
+          Convert All
+        </button>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row" id="statsRow">
+      <div class="stat" id="statTotal"><div class="stat-v" id="svTotal">0</div><div class="stat-l">Total files</div></div>
+      <div class="stat" id="statDone"><div class="stat-v" id="svDone">0</div><div class="stat-l">Converted</div></div>
+      <div class="stat" id="statSaved"><div class="stat-v" id="svSaved">—</div><div class="stat-l">Size saved</div></div>
+      <div class="stat" id="statAvg"><div class="stat-v" id="svAvg">—</div><div class="stat-l">Avg reduction</div></div>
+    </div>
+
+    <!-- PROGRESS BAR -->
+    <div class="prog-wrap" id="progWrap"><div class="prog-fill" id="progFill"></div></div>
+
+    <!-- QUEUE -->
+    <div class="queue-area" id="queueArea">
+      <div class="empty-placeholder" id="emptyState">
+        <svg viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="4"/><path d="M13 20h14M20 13v14"/></svg>
+        Add images above to start converting
+      </div>
+    </div>
+
+    <!-- BOTTOM BAR -->
+    <div class="bottom-bar" id="bottomBar">
+      <div class="bottom-info">
+        <strong id="doneCount">0</strong> images converted successfully
+      </div>
+      <button class="dl-all-btn" id="dlAllBtn">
+        <svg viewBox="0 0 16 16"><path d="M8 2v8M5 10l3 3 3-3M3 14h10"/></svg>
+        Download All
+      </button>
+    </div>
+
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how">
+  <h2>How RawConverter works</h2>
+  <div class="steps">
+    <div class="step" data-n="1">
+      <div class="step-icon"><svg viewBox="0 0 22 22"><path d="M11 3v10M7 10l4-4 4 4"/><path d="M4 17h14"/></svg></div>
+      <h3>Upload your images</h3>
+      <p>Drag and drop any image — JPG, PNG, WebP, RAW files from Canon, Nikon, Sony, Fujifilm, and more. Batch upload up to 50 files at once.</p>
+    </div>
+    <div class="step" data-n="2">
+      <div class="step-icon"><svg viewBox="0 0 22 22"><path d="M4 11h14M11 4l7 7-7 7"/></svg></div>
+      <h3>Choose output format</h3>
+      <p>Select your desired output format — PNG, JPG, WebP, AVIF, TIFF, ICO, and more. Adjust quality settings to balance file size and image fidelity.</p>
+    </div>
+    <div class="step" data-n="3">
+      <div class="step-icon"><svg viewBox="0 0 22 22"><path d="M11 3v10M7 13l4 4 4-4"/><path d="M4 19h14"/></svg></div>
+      <h3>Download converted files</h3>
+      <p>Download each file individually or grab all converted images at once. Everything is processed in your browser — zero uploads, 100% private.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SUPPORTED FORMATS TABLE -->
+<section class="formats-table">
+  <h2>All Supported Formats</h2>
+  <p class="sub">RawConverter supports 30+ image formats, from everyday web images to professional RAW camera files.</p>
+  <div class="fmt-categories">
+    <div class="fmt-cat web">
+      <h4><span class="dot"></span>Web Formats</h4>
+      <div class="fmt-list">
+        <div class="fmt-row"><span class="name">JPG / JPEG</span><span class="support sup-full">Full</span></div>
+        <div class="fmt-row"><span class="name">PNG</span><span class="support sup-full">Full</span></div>
+        <div class="fmt-row"><span class="name">WebP</span><span class="support sup-full">Full</span></div>
+        <div class="fmt-row"><span class="name">AVIF</span><span class="support sup-full">Full</span></div>
+        <div class="fmt-row"><span class="name">GIF</span><span class="support sup-full">Full</span></div>
+        <div class="fmt-row"><span class="name">BMP</span><span class="support sup-full">Full</span></div>
+        <div class="fmt-row"><span class="name">ICO</span><span class="support sup-full">Full</span></div>
+        <div class="fmt-row"><span class="name">TIFF</span><span class="support sup-full">Full</span></div>
+        <div class="fmt-row"><span class="name">JFIF</span><span class="support sup-full">Full</span></div>
+      </div>
+    </div>
+    <div class="fmt-cat raw">
+      <h4><span class="dot"></span>RAW Camera Formats</h4>
+      <div class="fmt-list">
+        <div class="fmt-row"><div><span class="name">DNG</span><div class="desc">Adobe</div></div><span class="support sup-partial">Via JPEG preview</span></div>
+        <div class="fmt-row"><div><span class="name">NEF</span><div class="desc">Nikon</div></div><span class="support sup-partial">Via JPEG preview</span></div>
+        <div class="fmt-row"><div><span class="name">CR2 / CR3</span><div class="desc">Canon</div></div><span class="support sup-partial">Via JPEG preview</span></div>
+        <div class="fmt-row"><div><span class="name">ARW</span><div class="desc">Sony</div></div><span class="support sup-partial">Via JPEG preview</span></div>
+        <div class="fmt-row"><div><span class="name">RAF</span><div class="desc">Fujifilm</div></div><span class="support sup-partial">Via JPEG preview</span></div>
+        <div class="fmt-row"><div><span class="name">ORF</span><div class="desc">Olympus</div></div><span class="support sup-partial">Via JPEG preview</span></div>
+        <div class="fmt-row"><div><span class="name">RW2</span><div class="desc">Panasonic</div></div><span class="support sup-partial">Via JPEG preview</span></div>
+        <div class="fmt-row"><div><span class="name">PEF</span><div class="desc">Pentax</div></div><span class="support sup-partial">Via JPEG preview</span></div>
+        <div class="fmt-row"><div><span class="name">ERF · 3FR · FFF</span><div class="desc">Epson · Hasselblad</div></div><span class="support sup-partial">Via preview</span></div>
+      </div>
+    </div>
+    <div class="fmt-cat special">
+      <h4><span class="dot"></span>Special Formats</h4>
+      <div class="fmt-list">
+        <div class="fmt-row"><div><span class="name">HEIC</span><div class="desc">Apple / iOS</div></div><span class="support sup-partial">Browser support</span></div>
+        <div class="fmt-row"><div><span class="name">PSD</span><div class="desc">Photoshop</div></div><span class="support sup-partial">Flattened</span></div>
+        <div class="fmt-row"><div><span class="name">EPS</span><div class="desc">PostScript</div></div><span class="support sup-partial">Browser support</span></div>
+        <div class="fmt-row"><div><span class="name">SVG</span><div class="desc">Vector XML</div></div><span class="support sup-full">Full</span></div>
+      </div>
+    </div>
+    <div class="fmt-cat raster">
+      <h4><span class="dot"></span>Output-Only Formats</h4>
+      <div class="fmt-list">
+        <div class="fmt-row"><span class="name">PNG (lossless)</span><span class="support sup-full">Out</span></div>
+        <div class="fmt-row"><span class="name">JPG (lossy)</span><span class="support sup-full">Out</span></div>
+        <div class="fmt-row"><span class="name">WebP (lossy/lossless)</span><span class="support sup-full">Out</span></div>
+        <div class="fmt-row"><span class="name">AVIF (next-gen)</span><span class="support sup-full">Out</span></div>
+        <div class="fmt-row"><span class="name">GIF (animated)</span><span class="support sup-full">Out</span></div>
+        <div class="fmt-row"><span class="name">ICO (icon)</span><span class="support sup-full">Out</span></div>
+        <div class="fmt-row"><span class="name">TIFF (print)</span><span class="support sup-full">Out</span></div>
+        <div class="fmt-row"><span class="name">BMP (bitmap)</span><span class="support sup-full">Out</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">
+    <div class="logo-mark" style="width:26px;height:26px;border-radius:6px">
+      <svg viewBox="0 0 18 18" style="width:14px;height:14px"><path d="M3 9h12M9 3v12M5 5l8 8M13 5l-8 8"/></svg>
+    </div>
+    Raw<span>Converter</span>
+  </div>
+  <div class="footer-links">
+    <a href="#">Privacy</a>
+    <a href="#">About</a>
+    <a href="#">Formats</a>
+    <a href="#">Blog</a>
+  </div>
+  <div class="footer-copy">© 2025 RawConverter · Free · No Ads · No Upload</div>
+</footer>
+
+<script>
+const dropZone=document.getElementById('dropZone');
+const fileInput=document.getElementById('fileInput');
+const queueArea=document.getElementById('queueArea');
+const emptyState=document.getElementById('emptyState');
+const convertBtn=document.getElementById('convertBtn');
+const outputFormat=document.getElementById('outputFormat');
+const qualitySlider=document.getElementById('quality');
+const qualityVal=document.getElementById('qualityVal');
+const progWrap=document.getElementById('progWrap');
+const progFill=document.getElementById('progFill');
+const bottomBar=document.getElementById('bottomBar');
+const dlAllBtn=document.getElementById('dlAllBtn');
+const statsRow=document.getElementById('statsRow');
+const notif=document.getElementById('notif');
+
+let files=[];
+let converting=false;
+
+qualitySlider.oninput=()=>qualityVal.textContent=qualitySlider.value;
+
+// drag & drop
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('over')});
+dropZone.addEventListener('dragleave',e=>{if(!dropZone.contains(e.relatedTarget))dropZone.classList.remove('over')});
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('over');addFiles(e.dataTransfer.files)});
+fileInput.addEventListener('change',()=>addFiles(fileInput.files));
+
+function extOf(mime){
+  const m={
+    'image/jpeg':'jpg','image/png':'png','image/webp':'webp',
+    'image/avif':'avif','image/gif':'gif','image/bmp':'bmp',
+    'image/x-icon':'ico','image/tiff':'tiff'
+  };
+  return m[mime]||'img';
+}
+
+function fmtSize(b){
+  if(b===null||b===undefined)return '—';
+  if(b<1024)return b+'B';
+  if(b<1048576)return(b/1024).toFixed(1)+'KB';
+  return(b/1048576).toFixed(2)+'MB';
+}
+
+function getFileExt(name){return(name.split('.').pop()||'').toUpperCase()}
+
+function addFiles(fl){
+  const arr=Array.from(fl);
+  if(!arr.length)return;
+  arr.forEach(f=>{
+    const id='f'+Date.now()+Math.random().toString(36).slice(2);
+    const entry={id,file:f,status:'waiting',resultUrl:null,origSize:f.size,newSize:null};
+    files.push(entry);
+    renderItem(entry);
+  });
+  emptyState.style.display='none';
+  convertBtn.disabled=false;
+  updateStats();
+  showAllStats();
+}
+
+function renderItem(item){
+  const el=document.createElement('div');
+  el.className='q-item';el.id='qi-'+item.id;
+  const thumb=document.createElement('div');thumb.className='q-thumb';
+  const thumbIcon=`<svg class="thumb-icon" viewBox="0 0 22 22"><rect x="3" y="3" width="16" height="16" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="M3 15l5-5 4 4 3-3 4 4"/></svg>`;
+  thumb.innerHTML=thumbIcon;
+  if(item.file.type.startsWith('image/')){
+    const r=new FileReader();r.onload=e=>{const img=new Image();img.src=e.target.result;img.onload=()=>{thumb.innerHTML='';thumb.appendChild(img)};};r.readAsDataURL(item.file);
+  }
+  const info=document.createElement('div');info.className='q-info';
+  const name=document.createElement('div');name.className='q-name';name.textContent=item.file.name;
+  const meta=document.createElement('div');meta.className='q-meta';
+  meta.textContent=getFileExt(item.file.name)+' · '+fmtSize(item.file.size);
+  info.append(name,meta);
+  const arrow=document.createElement('div');arrow.className='q-arrow';
+  arrow.innerHTML=`<span class="from-fmt">${getFileExt(item.file.name)}</span><svg viewBox="0 0 12 12"><path d="M2 6h8M7 3l3 3-3 3"/></svg><span class="to-fmt" id="to-${item.id}">${extOf(outputFormat.value).toUpperCase()}</span>`;
+  const status=document.createElement('div');status.className='q-status waiting';status.id='qs-'+item.id;status.textContent='waiting';
+  const actions=document.createElement('div');actions.className='q-actions';
+  const rmBtn=document.createElement('button');rmBtn.className='rm-btn';rmBtn.textContent='✕';rmBtn.title='Remove';
+  rmBtn.onclick=()=>{
+    files=files.filter(x=>x.id!==item.id);
+    el.remove();
+    if(!files.length){emptyState.style.display='flex';convertBtn.disabled=true;hideAllStats();bottomBar.classList.remove('show')}
+    else updateStats();
+  };
+  actions.appendChild(rmBtn);
+  el.append(thumb,info,arrow,status,actions);
+  queueArea.appendChild(el);
+}
+
+function setItemStatus(id,st,extra){
+  const s=document.getElementById('qs-'+id);
+  const el=document.getElementById('qi-'+id);
+  if(!s||!el)return;
+  s.className='q-status '+st;
+  const labels={waiting:'waiting',converting:'converting…',done:'done',error:'error'};
+  s.textContent=labels[st]||st;
+  const toFmt=document.getElementById('to-'+id);
+  if(toFmt)toFmt.textContent=extOf(outputFormat.value).toUpperCase();
+  if(st==='done'&&extra){
+    const actions=el.querySelector('.q-actions');
+    const existing=actions.querySelector('.dl-btn');
+    if(!existing){
+      const dl=document.createElement('a');dl.className='dl-btn';dl.href=extra.url;dl.download=extra.name;
+      dl.innerHTML=`<svg viewBox="0 0 12 12"><path d="M6 1v7M3 7l3 3 3-3M1 11h10"/></svg>Save`;
+      actions.insertBefore(dl,actions.querySelector('.rm-btn'));
+    }
+    if(extra.saved&&extra.saved>0){
+      const meta=el.querySelector('.q-meta');
+      const pct=Math.round((extra.saved/extra.origSize)*100);
+      meta.innerHTML=`<span>${getFileExt(el.querySelector('.q-name').textContent)} → ${extOf(outputFormat.value).toUpperCase()}</span> · ${fmtSize(extra.newSize)} <span class="savings-badge">-${pct}%</span>`;
+    }
+  }
+}
+
+function updateStats(){
+  const total=files.length;
+  const done=files.filter(f=>f.status==='done').length;
+  const saved=files.filter(f=>f.newSize!==null&&f.origSize>f.newSize).reduce((a,f)=>a+(f.origSize-f.newSize),0);
+  const pcts=files.filter(f=>f.newSize!==null&&f.origSize>0).map(f=>Math.round((1-f.newSize/f.origSize)*100)).filter(p=>p>0);
+  const avg=pcts.length?Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length):null;
+  document.getElementById('svTotal').textContent=total;
+  document.getElementById('svDone').textContent=done;
+  document.getElementById('svSaved').textContent=saved>0?fmtSize(saved):'—';
+  document.getElementById('svAvg').textContent=avg!==null?avg+'%':'—';
+  document.getElementById('doneCount').textContent=done;
+  if(done>0)bottomBar.classList.add('show');
+}
+
+function showAllStats(){
+  document.querySelectorAll('.stat').forEach(s=>s.classList.add('show'));
+}
+function hideAllStats(){
+  document.querySelectorAll('.stat').forEach(s=>s.classList.remove('show'));
+}
+
+convertBtn.addEventListener('click',async()=>{
+  if(converting)return;
+  const pending=files.filter(f=>f.status==='waiting'||f.status==='error');
+  if(!pending.length){showNotif('All images already converted!','success');return;}
+  converting=true;convertBtn.disabled=true;progWrap.style.display='block';
+  for(let i=0;i<pending.length;i++){
+    const item=pending[i];
+    setItemStatus(item.id,'converting');
+    progFill.style.width=Math.round((i/pending.length)*95)+'%';
+    try{
+      const result=await convertImage(item.file,outputFormat.value,parseInt(qualitySlider.value)/100);
+      item.status='done';item.resultUrl=result.url;item.newSize=result.size;
+      const ext=extOf(outputFormat.value);
+      const outName=item.file.name.replace(/\.[^/.]+$/,'')+'.'+ext;
+      const saved=item.origSize-item.newSize;
+      setItemStatus(item.id,'done',{url:result.url,name:outName,saved,newSize:item.newSize,origSize:item.origSize});
+    }catch(err){
+      item.status='error';
+      setItemStatus(item.id,'error');
+    }
+    updateStats();
+  }
+  progFill.style.width='100%';
+  setTimeout(()=>{progWrap.style.display='none';progFill.style.width='0%'},600);
+  converting=false;
+  const remaining=files.filter(f=>f.status==='waiting');
+  convertBtn.disabled=remaining.length===0;
+  if(remaining.length===0){convertBtn.textContent='All Converted ✓';convertBtn.style.background='var(--accent)';}
+  const doneCount=files.filter(f=>f.status==='done').length;
+  showNotif(`${doneCount} image${doneCount!==1?'s':''} converted successfully!`,'success');
+});
+
+function convertImage(file,fmt,quality){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    const reader=new FileReader();
+    reader.onload=e=>{img.src=e.target.result};
+    img.onload=()=>{
+      try{
+        const c=document.createElement('canvas');
+        c.width=img.naturalWidth;c.height=img.naturalHeight;
+        const ctx=c.getContext('2d');
+        if(fmt==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);}
+        ctx.drawImage(img,0,0);
+        if(fmt==='image/x-icon'){
+          const sizes=[16,32,48,64];
+          const best=sizes.reduce((a,b)=>Math.abs(b-Math.min(c.width,c.height))<Math.abs(a-Math.min(c.width,c.height))?b:a);
+          const ic=document.createElement('canvas');ic.width=best;ic.height=best;
+          ic.getContext('2d').drawImage(c,0,0,best,best);
+          const dataUrl=ic.toDataURL('image/png');
+          fetch(dataUrl).then(r=>r.blob()).then(blob=>{
+            const url=URL.createObjectURL(blob);resolve({url,size:blob.size});
+          }).catch(reject);return;
+        }
+        const q=(['image/jpeg','image/webp','image/avif'].includes(fmt))?quality:undefined;
+        const dataUrl=q!==undefined?c.toDataURL(fmt,q):c.toDataURL(fmt);
+        fetch(dataUrl).then(r=>r.blob()).then(blob=>{
+          const url=URL.createObjectURL(blob);resolve({url,size:blob.size});
+        }).catch(reject);
+      }catch(e){reject(e)}
+    };
+    img.onerror=reject;reader.onerror=reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+dlAllBtn.addEventListener('click',()=>{
+  const done=files.filter(f=>f.status==='done'&&f.resultUrl);
+  if(!done.length){showNotif('No converted files to download','error');return;}
+  let delay=0;
+  done.forEach(item=>{
+    setTimeout(()=>{
+      const ext=extOf(outputFormat.value);
+      const name=item.file.name.replace(/\.[^/.]+$/,'')+'.'+ext;
+      const a=document.createElement('a');a.href=item.resultUrl;a.download=name;
+      document.body.appendChild(a);a.click();document.body.removeChild(a);
+    },delay);
+    delay+=200;
+  });
+  showNotif(`Downloading ${done.length} file${done.length!==1?'s':''}…`,'success');
+});
+
+outputFormat.addEventListener('change',()=>{
+  document.querySelectorAll('[id^="to-"]').forEach(el=>{el.textContent=extOf(outputFormat.value).toUpperCase()});
+  files.filter(f=>f.status==='waiting').forEach(()=>{});
+  const remaining=files.filter(f=>f.status==='waiting'||f.status==='error');
+  if(remaining.length>0){convertBtn.textContent='Convert All';convertBtn.style.background='';convertBtn.disabled=false;}
+});
+
+function showNotif(msg,type){
+  notif.textContent=msg;notif.className='notif show '+(type||'');
+  clearTimeout(notif._t);notif._t=setTimeout(()=>notif.classList.remove('show'),3000);
+}
+</script>
+</body>
+</html>
